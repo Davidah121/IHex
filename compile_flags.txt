@@ -1,0 +1,7 @@
+-I./include
+-xc++
+-std=c++17
+-O2
+-c
+-pipe
+-Wno-unused-command-line-argument
