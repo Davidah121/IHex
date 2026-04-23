@@ -6,21 +6,19 @@
 #include "IHexInterpreter.h"
 #include <chrono>
 
+using namespace IHex;
+
 size_t getTimeNano()
 {
 	return std::chrono::high_resolution_clock::now().time_since_epoch().count();
 }
 
-void testFunction1(IHexInterpreter& ptr, const ConvertedInstruct& instr)
-{
-	ptr.getRegister(6) = getTimeNano();
-}
-void printIntPointer(IHexInterpreter& ptr, const ConvertedInstruct& instr)
+void ihex_print(IHexInterpreter& ptr, const ConvertedInstruct& instr)
 {
 	uint8_t* stackPointer = ptr.getStackCounter();
 	//move back 8 values and read
-	int32_t* intP = *(int32_t**)(stackPointer-8);
-	printf("%d\n", *intP);
+	char* text = *(char**)(stackPointer-8);
+	printf("%s\n", text);
 }
 
 void jitBaseline(IHexInterpreter& ptr, const ConvertedInstruct& instr)
@@ -30,7 +28,7 @@ void jitBaseline(IHexInterpreter& ptr, const ConvertedInstruct& instr)
 	{
 		x++;
 	}
-	ptr.getProgramCounter() = ptr.getInstructions().data() + 4;
+	ptr.getProgramCounter() += 4;
 }
 
 void baseline()
@@ -88,15 +86,13 @@ void badBaseline()
 void benchInterpreter()
 {
 	IHexInterpreter interpreter;
-	interpreter.getLinker().mapFunction("testFunction1", testFunction1);
-	interpreter.getLinker().mapFunction("jitBaseline", jitBaseline);
+	interpreter.mapExternalFunction("jitBaseline", jitBaseline);
 
 	IHexExecutable program;
-	program.functionMappings.push_back({"testFunction1", 0});
-	program.functionMappings.push_back({"jitBaseline", 1});
+	program.externalFunctionMappings.push_back({"jitBaseline", 0});
 	program.instructions = {
 		IHexInstruction{IHexInstructionName::SET, IHexInterpreter::IHexRegister0, IHexInterpreter::IMMEDIATE_REGISTER, 0, 0},
-		// IHexInstruction{IHexInstructionName::EXTERNAL_CALL, IHexInterpreter::IMMEDIATE_REGISTER, 0, 0, 1},
+		// IHexInstruction{IHexInstructionName::EXTERNAL_CALL, IHexInterpreter::IMMEDIATE_REGISTER, 0, 0, 0},
 		IHexInstruction{IHexInstructionName::COMPARE_GREAT_EQ_LONG, IHexInterpreter::IHexRegister0, IHexInterpreter::IMMEDIATE_REGISTER, 0, 1000000},
 		IHexInstruction{IHexInstructionName::JUMP_ON_SET, IHexInterpreter::IMMEDIATE_REGISTER, 0, 0, 4},
 		IHexInstruction{IHexInstructionName::ADD_LONG, IHexInterpreter::IHexRegister0, IHexInterpreter::IHexRegister0, IHexInterpreter::IMMEDIATE_REGISTER, 1},
@@ -120,6 +116,7 @@ void benchInterpreter()
 	printf("\n");
 	printf("Time taken in nanos: %llu\n", totalTime);
 	printf("Time taken on average in nanos: %llu\n", totalTime/1000);
+	printf("Time taken per loop: %0.5fns\n", ((double)totalTime/1000)/1000000);
 	printf("DONE\n");
 }
 
@@ -158,11 +155,12 @@ int main(int argc, char** argv)
 {
 	if(argc == 1)
 	{
-		std::cout << "IHex Version 0.1" << std::endl;
+		std::cout << "IHex Version 0.3" << std::endl;
 		std::cout << "-assemble:		Attempts to assemble the source text file provided to an output that can be interpreted later" << std::endl;
 		std::cout << "-interpret:		Attempts to interpret the source assembled file provided" << std::endl;
+		std::cout << "-benchmark:		Runs a premade benchmark for the interpreter and outputs the time taken" << std::endl;
 	}
-	else if(argc >= 3)
+	else if(argc >= 2)
 	{
 		std::string arg1 = argv[1];
 		if(arg1 == "-assemble" && argc >= 4)
@@ -170,11 +168,10 @@ int main(int argc, char** argv)
 			IHexExecutable output = IHexAssembler::assembleFile(argv[2]);
 			IHexAssembler::writeOutToFile(argv[3], output);
 		}
-		else if(arg1 == "-interpret")
+		else if(arg1 == "-interpret" && argc >= 3)
 		{
 			IHexInterpreter interpreter;
-			interpreter.getLinker().mapFunction("testFunction1", testFunction1);
-			interpreter.getLinker().mapFunction("printIntPointer", printIntPointer);
+			interpreter.mapExternalFunction("print", ihex_print);
 
 			IHexExecutable program = IHexAssembler::readFromFile(argv[2]);
 			interpreter.loadProgram(program);
@@ -191,6 +188,10 @@ int main(int argc, char** argv)
 			}
 			
 		}
+		else if(arg1 == "-benchmark")
+		{
+			benchInterpreter();
+		}
 		else
 		{
 			printf("Failed. May not be enough arguments\n");
@@ -198,7 +199,7 @@ int main(int argc, char** argv)
 	}
 	// benchInterpreter(); //compile with -O2 - 6434525ns on avg
 	// benchBaseline(); //compile with no optimizations - 283898ns on avg
-	// benchBadBaseline(); //compile with no optimizations
+	// benchBadBaseline(); //compile with no optimizations - 4928518ns on avg
 	return 0;
 }
 

@@ -1,4 +1,5 @@
 -I./include
+-IC:\Libraries\catch2
 -xc++
 -std=c++17
 -O2

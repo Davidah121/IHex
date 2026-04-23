@@ -11,7 +11,7 @@
 			"program": "${workspaceRoot}/IHex.exe",
 			// "args": ["-assemble", "testAssem.IHEX", "compiledOutput"],
 			
-			"args": ["-interpret", "compiledOutput"],
+			// "args": ["-interpret", "compiledOutput"],
 			"cwd": "${workspaceRoot}"
 		}
 	]

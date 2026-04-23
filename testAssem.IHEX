@@ -1,24 +1,15 @@
 .data:
-	extern testFunction1
-	extern printIntPointer
+	extern export print
 	const long MILLION=1000000
-	int xValue=-32
+	char[] doneText="Done. Can do anything else."
 
 .text:
 	SET %R0 0
-	LoopStart:
+	LOOP_START:
 		COMPARE_GREAT_EQ_ULONG %R0 MILLION
-		JUMP_ON_SET LoopEnd
+		JUMP_ON_SET LOOP_END
 		ADD_LONG %R0 %R0 1
-		JUMP LoopStart
-	LoopEnd:
-		EXTERNAL_CALL testFunction1
-		LOAD_INT %R0 xValue
-		ADD_INT %R1 %R0 48
-		STORE_INT xValue %R1
-		CREATE %R2 4
-		ADD_INT %R0 %R0 %R1
-		STORE_INT %R2 %R0
-		PUSH_LONG %R2
-		EXTERNAL_CALL printIntPointer
-		DELETE %R2
+		JUMP LOOP_START
+	LOOP_END:
+		PUSH_LONG doneText
+		EXTERNAL_CALL print

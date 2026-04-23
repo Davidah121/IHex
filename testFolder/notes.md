@@ -308,3 +308,13 @@ In code, Labels must end with a colon. Since they must end in a colon, they may 
 For Literals, they must begin with a number or a '-' for negative numbers or it can be hexadecimal or binary if it begins with '0b' or '0x' or it can begin with '.' if its a floating point number and the 0 in front is ommitted.
 In order to specify a single precision float, 'f' must be added at the end. Otherwise a double precision floating point is assumed. It will not be inferred by the instructions surrounding it.
 
+Registers must begin with '%R' and can range from R0 to R7
+
+# High Level Language specifics
+Going with a C styled language where there is either a defined entry point or there is no entry point and it is a set of functions that may be called from outside (say update / render / parse / etc.) All functions get converted into labels which can be referenced outside of the compiled interpreted code if needed. 
+
+Polymorphism is allowed. Similar to javascript, objects can be created and destroyed once out of scope. A Garbage collector should be maintained that synchronizes with all things happening in the interpreter and outside the interpreter. 
+
+All structures are treated similarly to namespaces where functions under that structure are considered only accessable to it alongside variables. This allows the use of '.' notation to call functions
+
+Memory can be handled in the exact same way as C but it would be better to have a garbage collector and prevent loading or storing at memory addresses that were not previously allocated. This means that explicit memory operations should 
